@@ -1,0 +1,10 @@
+lights:
+  - name: r
+    address: 768
+  - name: y
+    address: 769
+  - name: g
+    address: 770
+buzzers:
+  - name: b1
+    address: 771

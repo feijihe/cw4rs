@@ -1,0 +1,399 @@
+# ============================================================
+# 传感器类型模板（同类型共享的公式、单位、读取方式）
+# ============================================================
+types:
+  valve:
+    plugin_name: Valves
+    hmi_base: 200
+    attrs:
+      DutyCycle:
+        formula: "($raw - 2000) / 80"
+        write_formula: "$value * 80 + 2000"
+        write_method: write_registers
+        batch_address: 20
+        unit: '%'
+        min: 0
+        max: 100
+      Voltage:
+        formula: "$raw / 1000"
+        unit: V
+        decimal_places: 3
+      Opening:
+        formula: "($Voltage - 2000) / 80"
+        unit: '%'
+        computed: true
+
+  pump:
+    plugin_name: Pumps
+    hmi_base: 300
+    attrs:
+      DutyCycle:
+        formula: "$raw / 60"
+        write_formula: "$value * 60"
+        write_method: write_registers
+        batch_address: 30
+        unit: '%'
+        min: 0
+        max: 100
+      Speed:
+        unit: RPM
+      Current:
+        formula: "$raw / 1000"
+        unit: A
+        decimal_places: 2
+      Temperature:
+        unit: '℃'
+        decimal_places: 1
+      Voltage:
+        formula: "$raw / 10"
+        unit: V
+        decimal_places: 3
+
+  flow:
+    plugin_name: Flows
+    hmi_base: 400
+    attrs:
+      value:
+        formula: "($raw - 4000) * 18 / 960"
+        unit: LPM
+        min: 0
+        max: 1000
+        decimal_places: 2
+
+  pressure:
+    plugin_name: Pressures
+    hmi_base: 500
+    attrs:
+      value:
+        formula: "($raw - 4000) * 0.15 / 16"
+        unit: PSI
+        min: 0
+        max: 1000
+        decimal_places: 2
+
+  temperature:
+    plugin_name: Temperatures
+    hmi_base: 600
+    attrs:
+      value:
+        formula: "$raw / 10"
+        unit: '℃'
+        min: -40
+        max: 80
+        decimal_places: 1
+
+  ph:
+    plugin_name: Phs
+    hmi_base: 700
+    attrs:
+      value:
+        formula: "($raw - 4000) / 1000 * 14 / 16"
+        unit: pH
+        min: 0
+        max: 14
+        decimal_places: 1
+
+  pht:
+    plugin_name: Phts
+    hmi_base: 800
+    attrs:
+      Temperature:
+        formula: "$raw / 100"
+        unit: '℃'
+        min: -40
+        max: 80
+        decimal_places: 1
+      Humidity:
+        formula: "$raw / 100"
+        unit: '%'
+        min: 0
+        max: 100
+        decimal_places: 1
+      DewPoint:
+        formula: "$Temperature / 100 - (10000 - $Humidity) / 500"
+        unit: '℃'
+        min: -40
+        max: 80
+        decimal_places: 1
+        computed: true
+
+  leakage:
+    plugin_name: Leakages
+    hmi_base: 810
+    attrs:
+      value:
+        read_method: read_coils
+
+  liquid:
+    plugin_name: Liquids
+    hmi_base: 820
+    attrs:
+      value:
+        read_method: read_coils
+
+# ============================================================
+# 设备列表（扁平，每个传感器一条记录）
+# ============================================================
+devices:
+  # ---- 阀门 ----
+  - name: Valve1
+    type: valve
+    attrs:
+      DutyCycle: 3427
+      Voltage: 3423
+
+  # ---- 泵 ----
+  - name: Pump1
+    type: pump
+    attrs:
+      DutyCycle: 2192
+      Speed: 2080
+      Current: 2081
+      Temperature: 2113
+      Voltage: 2112
+
+  - name: Pump2
+    type: pump
+    attrs:
+      DutyCycle: 2193
+      Speed: 2082
+      Current: 2083
+      Temperature: 2117
+      Voltage: 2116
+
+  # ---- 流量 ----
+  - name: F1
+    type: flow
+    attrs:
+      value: 3408
+
+  - name: F2
+    type: flow
+    attrs:
+      value: 3409
+
+  - name: F2'
+    type: flow
+    attrs:
+      value:
+        address: 3410
+        formula: "($raw - 4000) / 1000 * 500 / 16"
+
+  # ---- 压力 ----
+  - name: P1
+    type: pressure
+    group: P1
+    attrs:
+      value: 3392
+
+  - name: P1'
+    type: pressure
+    group: P1
+    attrs:
+      value: 3393
+
+  - name: P2
+    type: pressure
+    group: P2
+    attrs:
+      value: 3394
+
+  - name: P2'
+    type: pressure
+    group: P2
+    attrs:
+      value: 3395
+
+  - name: P3
+    type: pressure
+    group: P3
+    attrs:
+      value: 3396
+
+  - name: P3'
+    type: pressure
+    group: P3
+    attrs:
+      value: 3397
+
+  - name: P4
+    type: pressure
+    group: P4
+    attrs:
+      value: 3398
+
+  - name: P4'
+    type: pressure
+    group: P4
+    attrs:
+      value: 3399
+
+  - name: P5
+    type: pressure
+    group: P5
+    attrs:
+      value: 3400
+
+  - name: P5'
+    type: pressure
+    group: P5
+    attrs:
+      value: 3401
+
+  - name: DP1
+    type: pressure
+    group: DP1
+    attrs:
+      value: 3405
+
+  - name: DP1'
+    type: pressure
+    group: DP1
+    attrs:
+      value: 3406
+
+  # ---- 温度 ----
+  - name: T1
+    type: temperature
+    group: T1
+    attrs:
+      value: 3328
+
+  - name: T1'
+    type: temperature
+    group: T1
+    attrs:
+      value: 3329
+
+  - name: T2
+    type: temperature
+    group: T2
+    attrs:
+      value: 3330
+
+  - name: T2'
+    type: temperature
+    group: T2
+    attrs:
+      value: 3331
+
+  - name: T3
+    type: temperature
+    group: T3
+    attrs:
+      value: 3332
+
+  - name: T3'
+    type: temperature
+    group: T3
+    attrs:
+      value: 3333
+
+  - name: T4
+    type: temperature
+    group: T4
+    attrs:
+      value: 3334
+
+  - name: T4'
+    type: temperature
+    group: T4
+    attrs:
+      value: 3335
+
+  - name: env
+    type: temperature
+    attrs:
+      value: 3376
+
+  # ---- pH ----
+  - name: PH1
+    type: ph
+    attrs:
+      value: 3413
+
+  # ---- 温湿度 ----
+  - name: PHT1
+    type: pht
+    attrs:
+      Temperature: 3344
+      Humidity: 3345
+
+  # ---- 漏液（线圈） ----
+  - name: LE1
+    type: leakage
+    attrs:
+      value: 10
+
+  # ---- 液位（线圈） ----
+  - name: LI1
+    type: liquid
+    attrs:
+      value: 6
+
+# ============================================================
+# 计算设备（引用设备名.属性名，表达式不变）
+# ============================================================
+computed_devices:
+  - address: 1601
+    decimal_places: 1
+    expression: Temperatures.T4.value - Temperatures.T1.value
+    label: 'Approach Temperature'
+    name: T4-T1
+    type: temperature
+    unit: ℃
+
+  - address: 1602
+    decimal_places: 1
+    expression: (Temperatures.T3.value - Temperatures.T4.value) * Flows.F2.value * $Cp * 0.6 / 10000
+    label: 'Cooling Capacity'
+    name: CAP
+    type: other
+    unit: kW
+
+  - address: 1603
+    decimal_places: 1
+    expression: Pressures.P4.value - Pressures.P3.value
+    label: 'Differential Pressure'
+    name: P4-P3
+    type: pressure
+    unit: PSi
+
+  - address: 1604
+    decimal_places: 1
+    expression: Flows.F2.value
+    label: 'Total Flow'
+    name: F2
+    type: flow
+    unit: L/Min
+
+  - address: 1605
+    decimal_places: 1
+    expression: Pressures.P4.value - Pressures.P5''.value
+    label: P4-P5'
+    name: DP1
+    type: pressure
+    unit: PSi
+
+  - address: 1606
+    decimal_places: 1
+    expression: Flows.F2.value * 0.2642 / ((Pressures.P4.value - Pressures.DP1.value) ** 0.5)
+    label: Cv
+    name: Cv
+    type: other
+    unit: m³/h
+
+  - address: 1607
+    decimal_places: 1
+    expression: Pressures.P1.value - Pressures.P2.value
+    label: P1-P2
+    name: P1-P2
+    type: pressure
+    unit: PSI
+
+  - address: 1608
+    decimal_places: 1
+    expression: Temperatures.T4.value - PHTs.PHT1.DewPoint
+    label: T4-DewPoint
+    name: 'T4-DewPoint'
+    type: other

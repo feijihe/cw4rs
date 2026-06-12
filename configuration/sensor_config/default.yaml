@@ -1,0 +1,49 @@
+correction: 
+  F1:
+    value:
+      b:
+        address: 2034
+        decimal_places: 1
+        description: 二次侧流量修正值
+        value: 0
+      k:
+        address: 2044
+        decimal_places: 1
+        description: 二次侧流量修正值
+        value: 1
+sensors:
+  disable:
+    F1:
+      address: 20
+      data_type: coils
+      value: false
+unit_config:
+  Flows:
+    description: 流量单位
+    value: 0
+    address: 2035
+    converter: 
+      ratios: [1, 16.67]
+      units: ['LPM', 'm³/h']
+  Pressures:
+    description: 压力单位
+    value: 1
+    address: 2036
+    converter: 
+      ratios: [1, 6.895]
+      units: ['kPa', 'PSI']
+variables:
+  Cp:
+    address: 2037
+    description: 特定比热容
+    value: 0
+    values:
+      - value: 1164  # 4200 * 998 / 3600
+        description: 水
+        id: 0
+      - value: 1113 # 3968 * 1010 / 3600
+        description: PG25
+        id: 1
+      - value: 1096 # 3856 * 1023 / 3600
+        description: EG25
+        id: 2

@@ -1,0 +1,44 @@
+http: 
+  host: 0.0.0.0
+  port: 5000
+
+modbus_client:
+  tcp:
+    enable: True,
+    host: 127.0.0.1,
+    port: 502,
+    timeout: 2
+  serial: 
+    enable: True,
+    port: COM1,
+    baudrate: 9600,
+    timeout: 2
+
+snmp: 
+  enable: False,
+  host: 0.0.0.0,
+  port: 161,
+  community: public,
+  version: 2c
+
+modbus_server: 
+  tcp: 
+    enable: False,
+    host: 0.0.0.0,
+    port: 502,
+    timeout: 2
+  serial: 
+    enable: False,
+    port: auto,
+    baudrate: 9600,
+    timeout: 2
+
+data_storage:
+  enable: True
+  cron: '*/1 * * * * *'
+  file:
+    path: logs/datas
+    save_days: 15
+  influxdb:
+    url: http://influxdb:8086
+    token: 0HJ2R9G-h-dI_KDpiZsYVOu5ZA2w8rmRMi1Yfh_i7wQEu8xLBncFy-zKsQKwf4ClbJYAP2MWFdyTXiHY-mBDSw==

@@ -1,0 +1,75 @@
+[package]
+name = "cw4py"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# Web framework
+axum = { version = "0.8", features = ["macros", "json"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "fs"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+
+# Modbus client
+tokio-modbus = "0.13"
+
+# Serial port (for Modbus RTU)
+tokio-serial = "5"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+tracing-appender = "0.2"
+time = { version = "0.3", features = ["macros", "parsing", "formatting"] }
+
+# Time / Date
+chrono = { version = "0.4", features = ["serde"] }
+
+# Synchronization
+parking_lot = "0.12"
+dashmap = "5"
+
+# InfluxDB
+reqwest = { version = "0.12", features = ["json"] }
+
+# CSV
+csv = "1"
+
+# Serial port config
+serialport = "4"
+
+# Error handling
+anyhow = "1"
+thiserror = "1"
+
+# Expression evaluation
+meval = "0.2"
+
+# Base64 (for Redfish auth)
+base64 = "0.22"
+
+# Regex
+regex = "1"
+
+# UUID
+uuid = { version = "1", features = ["v4"] }
+
+# File watching
+notify = "6"
+
+# Log rotation
+file-rotate = "0.2"
+
+# Async trait
+async-trait = "0.1"
+
+# Once cell / lazy
+once_cell = "1"
+indexmap = { version = "2", features = ["serde"] }

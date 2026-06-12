@@ -1,0 +1,27 @@
+MB_client_config:
+  Pumps.Pump1.DutyCycle: 0
+  Pumps.Pump2.DutyCycle: 0
+  Valves.Valve1.DutyCycle: 0
+MB_server_config:
+  control_mode:
+    address: 10
+    value: 0
+  pump_run_times:
+    Pump1:
+      address: 16
+      decimal_places: 1
+      description: 水泵1运行时间
+      seconds: 0
+      unit: d
+      value: 0
+    Pump2:
+      address: 17
+      decimal_places: 1
+      description: 水泵2运行时间
+      seconds: 0
+      unit: d
+      value: 0
+  system_run:
+    address: 1
+    data_type: holding_registers
+    value: true

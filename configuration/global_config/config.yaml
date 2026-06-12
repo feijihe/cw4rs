@@ -1,0 +1,50 @@
+http:
+  host: 0.0.0.0
+  port: 5090
+
+modbus_client:
+  tcp:
+    enable: True
+    host: 127.0.0.1
+    port: 5060
+    timeout: 4
+  serial:
+    enable: false
+    port: /dev/com2
+    baudrate: 115200
+    timeout: 4
+    data_bits: 8
+    parity: N
+    stop_bits: 1
+
+snmp:
+  enable: True
+  host: 0.0.0.0
+  port: 1161
+  community: public
+  version: 2c
+
+modbus_server:
+  tcp:
+    enable: true
+    host: 0.0.0.0
+    port: 5020
+    timeout: 4
+  serial:
+    enable: false
+    port: /dev/com4
+    baudrate: 115200
+    timeout: 4
+    data_bits: 8
+    parity: N
+    stop_bits: 1
+
+data_storage:
+  enable: True
+  cron: '*/1 * * * * *'
+  file:
+    path: logs/datas
+    save_days: 15
+  influxdb:
+    url: http://192.168.1.198:8086
+    token: 0HJ2R9G-h-dI_KDpiZsYVOu5ZA2w8rmRMi1Yfh_i7wQEu8xLBncFy-zKsQKwf4ClbJYAP2MWFdyTXiHY-mBDSw==

@@ -1,0 +1,61 @@
+AutoSwitchToAutoMode:
+  address: 11
+  children:
+  - address: 31
+    value: 0
+  - address: 32
+    value: 2
+  - address: 33
+    value: 0
+  data_type: coils
+  delay: 60
+  value: false
+HotBackupMode:
+  address: 10
+  data_type: coils
+  value: true
+RunPump:
+  address: 15
+  children:
+  - address: 34
+    value: 0
+  - address: 35
+    value: 0
+  - address: 36
+    value: 0
+  data_type: holding_registers
+  special_rules:
+  - 0
+  - 1
+  - 2
+  value: 1
+SwitchToAutoMode:
+  address: 37
+  description: 切换到的自动模式
+  special_rules:
+  - 1
+  - 2
+  - 3
+  - 4
+  value: 1
+TimeZone:
+  address: 41
+  value: 0
+auto_run:
+  address: 13
+  data_type: coils
+  description: 断电后是否自动运行
+  value: true
+auto_shutdown:
+  address: 12
+  data_type: coils
+  description: 是否开启自动关机
+  value: false
+debug_mode:
+  address: 17
+  data_type: coils
+  value: false
+language:
+  address: 3
+  description: 语言设置
+  value: 0

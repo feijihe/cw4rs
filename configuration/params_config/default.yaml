@@ -1,0 +1,101 @@
+diff_pressure_params:
+  pid_config:
+    children:
+    - address: 71
+      decimal_places: 2
+      description: 压差PID参数Kp
+      value: 0.65
+    - address: 72
+      decimal_places: 2
+      description: 压差PID参数Ki
+      value: 0.0
+    - address: 73
+      decimal_places: 2
+      description: 压差PID参数Kd
+      value: 0.05
+    - address: 74
+      description: 压差PID计算时间间隔
+      value: 2
+    - address: 77
+      description: 压差PID增量限制
+      value: 0
+    - address: 75
+      description: 压差PID最小输出值
+      value: 20
+    - address: 76
+      description: 压差PID最大输出值
+      value: 100
+    pid_key: pressure_pid
+  target_value:
+    address: 2002
+    decimal_places: 1
+    value: 5.8
+flow_params:
+  pid_config:
+    children:
+    - address: 61
+      decimal_places: 2
+      description: 流量PID参数Kp
+      value: 0.1
+    - address: 62
+      decimal_places: 2
+      description: 流量PID参数Ki
+      value: 0.0
+    - address: 63
+      decimal_places: 2
+      description: 流量PID参数Kd
+      value: 0.0
+    - address: 64
+      description: 流量PID计算时间间隔
+      value: 2
+    - address: 67
+      description: 流量PID增量限制
+      value: 0
+    - address: 65
+      description: 流量PID最小输出值
+      value: 20
+    - address: 66
+      description: 流量PID最大输出值
+      value: 100
+    pid_key: flow_pid
+  target_value:
+    address: 2000
+    decimal_places: 1
+    value: 99.0
+temp_params:
+  pid_config:
+    children:
+    - address: 51
+      decimal_places: 2
+      description: 温度PID参数Kp
+      value: 1.5
+    - address: 52
+      decimal_places: 2
+      description: 温度PID参数Ki
+      value: 0.0
+    - address: 53
+      decimal_places: 2
+      description: 温度PID参数Kd
+      value: 0
+    - address: 54
+      description: 温度PID计算时间间隔
+      value: 5
+    - address: 57
+      description: 温度PID增量限制
+      value: 0
+    - address: 55
+      description: 温度PID最小输出值
+      value: 20
+    - address: 56
+      description: 温度PID最大输出值
+      value: 100
+    pid_key: temp_pid
+  target_value:
+    address: 2001
+    decimal_places: 1
+    value: 32
+valve_params:
+  target_value:
+    address: 2003
+    decimal_places: 2
+    value: 100

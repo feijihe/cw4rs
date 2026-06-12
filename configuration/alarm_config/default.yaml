@@ -1,0 +1,287 @@
+linkages:
+- address: 2637
+  description: Pump1 dry running
+  sensors:
+  - Speed: 100
+    comparator: '>'
+    key: Speed
+    plugin: Pumps
+    sensor: Pump1
+  - comparator: <=
+    plugin: Flows
+    sensor: F2
+    value: 0
+- address: 2638
+  description: Pump2 dry running
+  sensors:
+  - Speed: 1000
+    comparator: '>'
+    key: Speed
+    plugin: Pumps
+    sensor: Pump2
+  - comparator: <=
+    plugin: Flows
+    sensor: F2
+    value: 0
+- address: 2639
+  description: Valve1 dry running
+  sensors:
+  - Voltage: 5
+    comparator: '>'
+    key: Voltage
+    plugin: Valves
+    sensor: Valve1
+  - comparator: <=
+    plugin: Flows
+    sensor: F2
+    value: 0
+power_off:
+  address: 2098
+  data_type: coils
+  description: 断电告警
+  value: false
+single:
+  Cv:
+    value:
+    - address: 2633
+      comparator: '>'
+      decimal_places: 1
+      description: 二次侧过滤器脏堵
+      value: 15
+  F1:
+    value:
+      max:
+        address: 2601
+        comparator: <
+        decimal_places: 1
+        description: 一次侧流量过高
+        value: 320
+      min:
+        address: 2600
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧流量过低
+        value: 20
+  F2:
+    value:
+      max:
+        address: 2603
+        comparator: <
+        decimal_places: 1
+        description: 二次侧流量过高
+        value: 320
+      min:
+        address: 2602
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧流量过低
+        value: 10
+  LE1:
+    value:
+    - address: 2634
+      comparator: '!='
+      description: 漏液
+      level: error
+      value: 0
+  LI1:
+    value:
+    - address: 2635
+      comparator: '!='
+      description: 液位过低
+      value: 0
+  P1:
+    value:
+      max:
+        address: 2609
+        comparator: <
+        decimal_places: 1
+        description: 一次侧出水口压力过高
+        value: 150
+      min:
+        address: 2608
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧入水口压力过低
+        value: 0
+  P1-P2:
+    value:
+    - address: 2629
+      comparator: <
+      decimal_places: 1
+      description: 一次侧压差过高
+      value: 150
+  P2:
+    value:
+      max:
+        address: 2611
+        comparator: <
+        decimal_places: 1
+        description: 一次侧出水口压力过高
+        value: 150
+      min:
+        address: 2610
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧出水口压力过低
+        value: 0
+  P3:
+    value:
+      max:
+        address: 2617
+        comparator: <
+        decimal_places: 1
+        description: 二次侧入水口压力过高
+        value: 105
+      min:
+        address: 2616
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧入水口压力过低
+        value: 0
+  P4:
+    value:
+      max:
+        address: 2619
+        comparator: <
+        decimal_places: 1
+        description: 二次侧出水口压力过高
+        value: 105
+      min:
+        address: 2618
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧出水口压力过低
+        value: 0
+  P4-P3:
+    value:
+      max:
+        address: 2631
+        comparator: <
+        decimal_places: 1
+        description: 二次侧压差过高
+        value: 64
+      min:
+        address: 2630
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧压差过低
+        value: 3.5
+  P5:
+    value:
+      max:
+        address: 2621
+        comparator: <
+        decimal_places: 1
+        description: 水泵入水口压力过高
+        value: 48
+      min:
+        address: 2620
+        comparator: '>'
+        decimal_places: 1
+        description: 水泵入水口压力过低
+        value: 0
+  PH1:
+    value:
+      max:
+        address: 2623
+        comparator: <
+        decimal_places: 1
+        description: PH值过高
+        value: 10.5
+      min:
+        address: 2622
+        comparator: '>'
+        decimal_places: 1
+        description: PH值过低
+        value: 8
+  Pump1:
+    Temperature:
+      max:
+        address: 2625
+        comparator: <
+        decimal_places: 1
+        description: 水泵 1 温度过高
+        value: 70
+      min:
+        address: 2624
+        comparator: '>'
+        decimal_places: 1
+        description: 水泵 1 温度过低
+        value: 0
+  Pump2:
+    Temperature:
+      max:
+        address: 2627
+        comparator: <
+        decimal_places: 1
+        description: 水泵 2 温度过高
+        value: 70
+      min:
+        address: 2626
+        comparator: '>'
+        decimal_places: 1
+        description: 水泵 2 温度过低
+        value: 0
+  T1:
+    value:
+      max:
+        address: 2605
+        comparator: <
+        decimal_places: 1
+        description: 一次侧入水口温度过高
+        value: 45
+      min:
+        address: 2604
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧入水口温度过低
+        value: 0
+  T2:
+    value:
+      max:
+        address: 2607
+        comparator: <
+        decimal_places: 1
+        description: 一次侧出水口温度过高
+        value: 60
+      min:
+        address: 2606
+        comparator: '>'
+        decimal_places: 1
+        description: 一次侧入水口温度过低
+        value: 0
+  T3:
+    value:
+      max:
+        address: 2613
+        comparator: <
+        decimal_places: 1
+        description: 二次侧入水口温度过高
+        value: 65
+      min:
+        address: 2612
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧入水口温度过低
+        value: 0
+  T4:
+    value:
+      max:
+        address: 2615
+        comparator: <
+        decimal_places: 1
+        description: 二次侧出水口温度过高
+        value: 45
+      min:
+        address: 2614
+        comparator: '>'
+        decimal_places: 1
+        description: 二次侧出水口温度过低
+        value: 0
+  T4-DewPoint:
+    value:
+    - address: 2636
+      comparator: '>'
+      decimal_places: 1
+      description: 结露风险告警
+      value: 5
