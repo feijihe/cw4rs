@@ -1,7 +1,57 @@
 use serde::{Deserialize, Serialize};
 use indexmap::IndexMap;
 
-/// 传感器状态
+// ============================================================
+// 新格式: 寄存器列表配置
+// ============================================================
+
+/// 寄存器配置项（每条对应一个 Modbus 寄存器地址）
+/// plugin / sensor 由外层 key 决定，不在此结构体中
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RegisterItem {
+    pub address: u16,
+    #[serde(default = "default_function_code")]
+    pub function_code: u8,
+    #[serde(default = "default_key")]
+    pub key: String,
+    #[serde(default)]
+    pub formula: Option<String>,
+    #[serde(default)]
+    pub write_formula: Option<String>,
+    #[serde(default)]
+    pub unit: Option<String>,
+    #[serde(default)]
+    pub max: Option<f64>,
+    #[serde(default)]
+    pub min: Option<f64>,
+    #[serde(default)]
+    pub range: Option<(u16, u16)>,
+    #[serde(default = "default_offset")]
+    pub offset: u16,
+    #[serde(default)]
+    pub decimal_places: Option<u8>,
+    #[serde(default)]
+    pub batch_address: Option<u16>,
+    #[serde(default)]
+    pub computed: bool,
+}
+
+fn default_function_code() -> u8 { 3 }
+fn default_key() -> String { "value".to_string() }
+fn default_offset() -> u16 { 40 }
+
+/// 插件元信息
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PluginMeta {
+    pub hmi_base: u16,
+    #[serde(default)]
+    pub write_method: Option<String>,
+}
+
+// ============================================================
+// 旧格式兼容类型（保留用于 backward compat）
+// ============================================================
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SensorState {
     NoWork = 0,
@@ -10,11 +60,6 @@ pub enum SensorState {
     Error = 3,
 }
 
-// ============================================================
-// 传感器类型模板 (types.xxx)
-// ============================================================
-
-/// 类型级属性模板
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SensorAttrTemplate {
     #[serde(default)]
@@ -39,22 +84,15 @@ pub struct SensorAttrTemplate {
     pub computed: bool,
 }
 
-/// 传感器类型定义 (types 的 value)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SensorTypeConfig {
     pub hmi_base: u16,
-    /// 可选：用于 computed_devices 表达式中的名称（兼容旧结构）
     #[serde(default)]
     pub plugin_name: Option<String>,
     #[serde(default)]
     pub attrs: IndexMap<String, SensorAttrTemplate>,
 }
 
-// ============================================================
-// 设备定义 (devices)
-// ============================================================
-
-/// 设备属性值：简写(u16) 或 完整覆盖
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum DeviceAttrValue {
@@ -62,7 +100,6 @@ pub enum DeviceAttrValue {
     Full(DeviceAttrOverride),
 }
 
-/// 设备属性完整覆盖
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceAttrOverride {
     pub address: u16,
@@ -86,32 +123,23 @@ pub struct DeviceAttrOverride {
     pub batch_address: Option<u16>,
 }
 
-/// 设备配置（扁平结构中的一条记录）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceConfig {
     pub name: String,
     #[serde(rename = "type")]
     pub device_type: String,
-    /// 冗余备份组名称，同组设备互备
     #[serde(default)]
     pub group: Option<String>,
-    /// 设备属性：key=属性名，value=Modbus地址或完整覆盖
     #[serde(default)]
     pub attrs: IndexMap<String, DeviceAttrValue>,
 }
 
-// ============================================================
-// 分组配置 & 计算设备（保持兼容）
-// ============================================================
-
-/// 分组配置
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GroupConfig {
     pub name: String,
     pub devices: Vec<String>,
 }
 
-/// 计算设备配置
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ComputedDeviceConfig {
     #[serde(default)]
@@ -131,16 +159,25 @@ pub struct ComputedDeviceConfig {
 }
 
 // ============================================================
-// 配置文件根 (sensors.yaml)
+// 配置文件根
 // ============================================================
 
-/// 传感器配置文件根
+/// 传感器配置文件根（支持新旧两种格式）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SensorsConfig {
+    /// 新格式: 插件元信息
     #[serde(default)]
-    pub types: IndexMap<String, SensorTypeConfig>,
+    pub plugins: std::collections::HashMap<String, PluginMeta>,
+    /// 新格式: 寄存器列表 (plugin_name -> sensor_name -> [RegisterItem])
     #[serde(default)]
-    pub devices: Vec<DeviceConfig>,
+    pub registers: std::collections::HashMap<String, std::collections::HashMap<String, Vec<RegisterItem>>>,
+    /// 新格式/旧格式: 计算设备
     #[serde(default)]
     pub computed_devices: Vec<ComputedDeviceConfig>,
+    /// 旧格式: 类型定义
+    #[serde(default)]
+    pub types: IndexMap<String, SensorTypeConfig>,
+    /// 旧格式: 设备列表
+    #[serde(default)]
+    pub devices: Vec<DeviceConfig>,
 }

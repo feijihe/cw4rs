@@ -61,17 +61,21 @@ pub type WriteInterceptorFn = Arc<dyn Fn(u16, &[u16]) -> bool + Send + Sync>;
 /// Modbus TCP/RTU 服务器
 pub struct ModbusServer {
     pub data_store: Arc<RwLock<ModbusDataStore>>,
-    _config: serde_json::Value,
+    // _config: serde_json::Value,
+    host: String,
+    port: u16,
     write_interceptor: RwLock<Option<WriteInterceptorFn>>,
     based: u8,
     block_length: u16,
 }
 
 impl ModbusServer {
-    pub fn new(config: &serde_json::Value, block_length: u16, based: Option<u8>) -> Self {
+    pub fn new(host: String, port: u16, block_length: u16, based: Option<u8>) -> Self {
         Self {
             data_store: Arc::new(RwLock::new(ModbusDataStore::new(block_length))),
-            _config: config.clone(),
+            // _config: config.clone(),
+            host,
+            port,
             write_interceptor: RwLock::new(None),
             based: based.unwrap_or(1),
             block_length,
@@ -88,8 +92,8 @@ impl ModbusServer {
 
     /// 启动TCP服务器
     pub async fn start_tcp(&self) -> Result<(), crate::error::AppError> {
-        let host = self._config["modbus_server"]["tcp"]["host"].as_str().unwrap_or("0.0.0.0");
-        let port = self._config["modbus_server"]["tcp"]["port"].as_u64().unwrap_or(5020) as u16;
+        let host = self.host.clone();
+        let port = self.port;
         let addr: SocketAddr = format!("{}:{}", host, port).parse()?;
 
         let listener = TcpListener::bind(addr).await?;

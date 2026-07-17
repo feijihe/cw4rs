@@ -49,6 +49,10 @@ pub struct MergedAttrConfig {
     pub min: Option<f64>,
     pub max: Option<f64>,
     pub is_computed: bool,
+    /// 原始值正常范围 (超出范围则认为传感器异常)
+    pub range: Option<(u16, u16)>,
+    /// range 检查时的允许误差
+    pub offset: u16,
 }
 
 impl Plugin {
@@ -90,6 +94,8 @@ impl Plugin {
                     max: overrides.max
                         .or_else(|| tpl.and_then(|m| m.max)),
                     is_computed: false,
+                    range: None,
+                    offset: 0,
                 });
             }
 
@@ -111,6 +117,8 @@ impl Plugin {
                         min: tpl.min,
                         max: tpl.max,
                         is_computed: true,
+                        range: None,
+                        offset: 0,
                     });
                 }
             }
@@ -147,6 +155,78 @@ impl Plugin {
         }
     }
 
+    /// 新格式: 从已按 sensor 分组的 RegisterItem 构建 Plugin
+    pub fn from_registers(
+        plugin_name: &str,
+        hmi_base: u16,
+        write_method: Option<String>,
+        sensors_map: &HashMap<String, Vec<RegisterItem>>,
+    ) -> Self {
+        let mut sensors: Vec<DeviceSensor> = Vec::new();
+        let mut attrs_meta: IndexMap<String, SensorAttrTemplate> = IndexMap::new();
+        let mut all_addrs: Vec<u16> = Vec::new();
+
+        for (sensor_name, regs) in sensors_map {
+            let mut merged_attrs: IndexMap<String, MergedAttrConfig> = IndexMap::new();
+            let mut keys: Vec<String> = Vec::new();
+            let mut dp_map = HashMap::new();
+
+            for r in regs {
+                let key = r.key.clone();
+                let read_method = match r.function_code {
+                    1 => "read_coils".to_string(),
+                    _ => "read_holding_registers".to_string(),
+                };
+
+                merged_attrs.insert(key.clone(), MergedAttrConfig {
+                    address: r.address,
+                    formula: r.formula.clone(),
+                    write_formula: r.write_formula.clone(),
+                    unit: r.unit.clone(),
+                    decimal_places: r.decimal_places,
+                    read_method: Some(read_method),
+                    write_method: write_method.clone(),
+                    batch_address: r.batch_address,
+                    min: r.min,
+                    max: r.max,
+                    is_computed: r.computed,
+                    range: r.range,
+                    offset: r.offset,
+                });
+                keys.push(key.clone());
+                dp_map.insert(key.clone(), r.decimal_places.unwrap_or(0));
+
+                if !r.computed {
+                    all_addrs.push(r.address);
+                }
+            }
+
+            sensors.push(DeviceSensor {
+                name: sensor_name.clone(),
+                attrs: merged_attrs,
+                current_data: HashMap::new(),
+                keys,
+                state: 0,
+                decimal_places_map: dp_map,
+            });
+        }
+
+        all_addrs.sort();
+        all_addrs.dedup();
+        let merged_addresses = merge_addresses_from_list(&all_addrs);
+
+        Plugin {
+            name: plugin_name.to_string(),
+            plugin_type: plugin_name.to_lowercase(),
+            index: hmi_base,
+            is_sensor: false,
+            sensors,
+            group_list: Vec::new(),
+            merged_addresses,
+            attrs_meta,
+        }
+    }
+
     pub fn update_by_read_result(&mut self, read_data: &HashMap<u16, u16>) {
         for sensor in &mut self.sensors {
             sensor.current_data.clear();
@@ -158,14 +238,20 @@ impl Plugin {
                 if merged.is_computed {
                     continue;
                 }
-                let dp = merged.decimal_places.unwrap_or(0);
 
                 if let Some(&raw_val) = read_data.get(&merged.address) {
+                    // range 检查: 原始值超出正常范围则标记异常
+                    if let Some((lo, hi)) = merged.range {
+                        let lo_adj = lo.saturating_sub(merged.offset);
+                        let hi_adj = hi.saturating_add(merged.offset);
+                        if raw_val < lo_adj || raw_val > hi_adj {
+                            all_read_ok = false;
+                        }
+                    }
+
                     let val = apply_formula(raw_val, merged.formula.as_deref());
-                    // let div = 10f64.powi(dp as i32);
-                    let formatted = val;
                     raw_values.insert(attr_name.clone(), raw_val as f64);
-                    sensor.current_data.insert(attr_name.clone(), serde_json::json!(formatted));
+                    sensor.current_data.insert(attr_name.clone(), serde_json::json!(val));
                 } else {
                     sensor.current_data.insert(attr_name.clone(), serde_json::json!(0.0));
                     all_read_ok = false;
@@ -177,7 +263,6 @@ impl Plugin {
                 if !merged.is_computed {
                     continue;
                 }
-                // let dp = merged.decimal_places.unwrap_or(0);
                 if let Some(formula) = &merged.formula {
                     let mut expr = formula.clone();
                     for (var, &raw) in &raw_values {
@@ -185,7 +270,6 @@ impl Plugin {
                     }
                     match meval::eval_str(&expr) {
                         Ok(val) => {
-                            // let div = 10f64.powi(dp as i32);
                             sensor.current_data.insert(attr_name.clone(), serde_json::json!(val));
                         }
                         Err(_) => {
@@ -229,9 +313,9 @@ impl Plugin {
         self.sensors.iter()
             .filter(|s| device_id.map_or(true, |id| s.name == id))
             .map(|s| {
-                let mut data = s.current_data.clone();
-                data.insert("state".to_string(), serde_json::json!(s.state));
-                serde_json::to_value(data).unwrap_or_default()
+                let mut map = s.current_data.clone();
+                map.insert("state".to_string(), serde_json::Value::from(s.state));
+                serde_json::Value::Object(map.into_iter().collect())
             })
             .collect()
     }
@@ -289,13 +373,27 @@ impl Plugin {
         addrs.dedup();
         addrs
     }
+
+    /// 获取线圈类型传感器的地址列表
+    pub fn get_coil_addresses(&self) -> Vec<u16> {
+        let mut addrs: Vec<u16> = Vec::new();
+        for s in &self.sensors {
+            for (_, merged) in &s.attrs {
+                if !merged.is_computed && merged.read_method.as_deref() == Some("read_coils") {
+                    addrs.push(merged.address);
+                }
+            }
+        }
+        addrs.sort();
+        addrs.dedup();
+        addrs
+    }
 }
 
 // ============================================================
 // 辅助函数
 // ============================================================
 
-/// 从 DeviceAttrValue 提取 (address, overrides)
 fn attr_val_to_parts(val: &DeviceAttrValue) -> (u16, DeviceAttrOverride) {
     match val {
         DeviceAttrValue::Address(a) => (*a, DeviceAttrOverride {
@@ -329,6 +427,13 @@ fn merge_contiguous_addresses(devices: &[DeviceConfig]) -> Vec<(u16, u16)> {
     }
     addresses.sort();
     addresses.dedup();
+    if addresses.is_empty() {
+        return Vec::new();
+    }
+    merge_addresses_from_list(&addresses)
+}
+
+fn merge_addresses_from_list(addresses: &[u16]) -> Vec<(u16, u16)> {
     if addresses.is_empty() {
         return Vec::new();
     }

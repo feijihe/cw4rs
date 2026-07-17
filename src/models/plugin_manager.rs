@@ -33,38 +33,56 @@ impl PluginManager {
         let mut plugins = self.plugins.write();
         plugins.clear();
 
-        // 按 type 分组设备
-        let mut type_devices: HashMap<String, Vec<DeviceConfig>> = HashMap::new();
-        for d in &config.devices {
-            type_devices.entry(d.device_type.clone()).or_default().push(d.clone());
+        // 新格式: registers (plugin -> sensor -> items)
+        if !config.registers.is_empty() {
+            for (plugin_name, sensors) in &config.registers {
+                let meta = config.plugins.get(plugin_name);
+                let hmi_base = meta.map(|m| m.hmi_base).unwrap_or(0);
+                let write_method = meta.and_then(|m| m.write_method.clone());
+
+                let plugin = Plugin::from_registers(plugin_name, hmi_base, write_method, sensors);
+                plugins.insert(plugin_name.to_lowercase(), Arc::new(plugin));
+            }
+            info!("通过寄存器列表加载了 {} 个插件", plugins.len());
+            return Ok(());
         }
 
-        for (type_key, devices) in &type_devices {
-            let type_config = match config.types.get(type_key) {
-                Some(tc) => tc,
-                None => {
-                    warn!("类型 '{}' 未在 types 中定义，跳过 {} 个设备", type_key, devices.len());
-                    continue;
-                }
-            };
+        // 旧格式: types + devices
+        if !config.types.is_empty() {
+            let mut type_devices: HashMap<String, Vec<DeviceConfig>> = HashMap::new();
+            for d in &config.devices {
+                type_devices.entry(d.device_type.clone()).or_default().push(d.clone());
+            }
 
-            // 从 devices 构建 group_list
-            let group_list = build_group_list(devices);
+            for (type_key, devices) in &type_devices {
+                let type_config = match config.types.get(type_key) {
+                    Some(tc) => tc,
+                    None => {
+                        warn!("类型 '{}' 未在 types 中定义，跳过 {} 个设备", type_key, devices.len());
+                        continue;
+                    }
+                };
 
-            let plugin_name = type_config.plugin_name.clone()
-                .unwrap_or_else(|| capitalize(type_key));
+                let group_list = build_group_list(devices);
 
-            let plugin = Plugin::from_type_config(
-                &plugin_name,
-                type_key,
-                type_config,
-                devices,
-                group_list,
-            );
-            plugins.insert(plugin.name.to_lowercase(), Arc::new(plugin));
+                let plugin_name = type_config.plugin_name.clone()
+                    .unwrap_or_else(|| capitalize(type_key));
+
+                let plugin = Plugin::from_type_config(
+                    &plugin_name,
+                    type_key,
+                    type_config,
+                    devices,
+                    group_list,
+                );
+                plugins.insert(plugin.name.to_lowercase(), Arc::new(plugin));
+            }
+
+            info!("通过旧格式加载了 {} 个插件", plugins.len());
+            return Ok(());
         }
 
-        info!("加载了 {} 个设备组", plugins.len());
+        warn!("sensors.yaml 中未找到有效的寄存器或设备配置");
         Ok(())
     }
 
@@ -72,11 +90,11 @@ impl PluginManager {
         self.plugins.read().get(&name.to_lowercase()).cloned()
     }
 
-    pub fn get_all_plugin_data(&self) -> HashMap<String, Vec<serde_json::Value>> {
+    pub fn get_all_plugin_data(&self) -> Vec<serde_json::Value> {
         let plugins = self.plugins.read();
-        let mut result = HashMap::new();
-        for (name, plugin) in plugins.iter() {
-            result.insert(name.clone(), plugin.get_device_data(None));
+        let mut result = vec![];
+        for plugin in plugins.values() {
+            result.extend(plugin.get_device_data(None));
         }
         result
     }
@@ -101,9 +119,11 @@ impl PluginManager {
         computed: &ComputedDeviceConfig,
         plugins: &HashMap<String, Arc<Plugin>>,
     ) -> f64 {
+        static RE: once_cell::sync::Lazy<regex::Regex> = once_cell::sync::Lazy::new(|| {
+            regex::Regex::new(r"(\w+)\.(\w+)\.(\w+)").unwrap()
+        });
         let mut expr = computed.expression.clone();
-        let re = regex::Regex::new(r"(\w+)\.(\w+)\.(\w+)").unwrap();
-        for cap in re.captures_iter(&computed.expression.clone()) {
+        for cap in RE.captures_iter(&computed.expression) {
             let plugin_name = cap.get(1).unwrap().as_str();
             let device_name = cap.get(2).unwrap().as_str();
             let attr_name = cap.get(3).unwrap().as_str();
@@ -178,15 +198,22 @@ impl PluginManager {
         merged
     }
 
-    /// 批量读取结果更新所有插件
-    pub fn update_all_plugins(&self, read_data: &HashMap<u16, u16>) {
-        let mut plugins = self.plugins.write();
-        for plugin in plugins.values_mut() {
-            // 需要mutable访问plugin内部数据
-            // Arc 不能直接可变借用，需要用 Arc::make_mut 或改为 RwLock<Plugin>
+    /// 获取所有线圈类型传感器的地址列表
+    fn get_all_coil_addresses(&self) -> Vec<u16> {
+        let plugins = self.plugins.read();
+        let mut addrs: Vec<u16> = Vec::new();
+        for plugin in plugins.values() {
+            for a in plugin.get_coil_addresses() {
+                addrs.push(a);
+            }
         }
-        // 由于 Plugin 存储为 Arc<Plugin>，无法直接修改内部数据
-        // 需要重构为 Arc<RwLock<Plugin>> 或使用内部可变性
+        addrs.sort();
+        addrs.dedup();
+        addrs
+    }
+
+    /// 批量读取结果更新所有插件
+    pub fn update_all_plugins(&self, _read_data: &HashMap<u16, u16>) {
         warn!("update_all_plugins: Plugin 未使用内部可变性包装，数据更新未执行");
     }
 
@@ -211,11 +238,6 @@ impl PluginManager {
     /// 执行一次轮询（仅在Modbus已连接时读取）
     async fn poll_once(&self) {
         if !*state::MODBUS_CONNECTED.read() {
-            return; // 未连接时跳过
-        }
-
-        let merged = self.get_all_merged_addresses();
-        if merged.is_empty() {
             return;
         }
 
@@ -226,41 +248,80 @@ impl PluginManager {
         };
 
         let mut all_results = HashMap::new();
-        let mut read_ok = true;
-        for (start, count) in &merged {
-            match client.read_holding_registers(*start, *count).await {
-                Ok(values) => {
-                    for (i, val) in values.iter().enumerate() {
-                        all_results.insert(start + i as u16, *val);
+
+        // 读取保持寄存器
+        let merged = self.get_all_merged_addresses();
+        if !merged.is_empty() {
+            let mut read_ok = true;
+            for (start, count) in &merged {
+                match client.read_holding_registers(*start, *count).await {
+                    Ok(values) => {
+                        for (i, val) in values.iter().enumerate() {
+                            all_results.insert(start + i as u16, *val);
+                        }
+                    }
+                    Err(e) => {
+                        warn!("Modbus读取保持寄存器失败 (地址{}数量{}): {}", start, count, e);
+                        read_ok = false;
+                        break;
                     }
                 }
-                Err(e) => {
-                    warn!("Modbus读取失败 (地址{}数量{}): {}", start, count, e);
-                    read_ok = false;
-                    break;
-                }
+            }
+            if !read_ok {
+                drop(client_guard);
+                return;
             }
         }
+
+        // 读取线圈
+        let coil_addrs = self.get_all_coil_addresses();
+        if !coil_addrs.is_empty() {
+            let mut read_ok = true;
+            for &addr in &coil_addrs {
+                match client.read_coils(addr, 1).await {
+                    Ok(values) => {
+                        let val = if values.first().copied().unwrap_or(false) { 1 } else { 0 };
+                        all_results.insert(addr, val);
+                    }
+                    Err(e) => {
+                        warn!("Modbus读取线圈失败 (地址{}): {}", addr, e);
+                        read_ok = false;
+                        break;
+                    }
+                }
+            }
+            if !read_ok {
+                drop(client_guard);
+                return;
+            }
+        }
+
         drop(client_guard);
 
-        if read_ok && !all_results.is_empty() {
+        if !all_results.is_empty() {
             self.dispatch_results(&all_results);
         }
     }
 
     /// 将读取结果分发到各插件，并同步 HMI 数据到 Modbus Server
     fn dispatch_results(&self, read_data: &HashMap<u16, u16>) {
-        let mut plugins = self.plugins.write();
-        let mut modified: Vec<(String, Plugin)> = Vec::new();
-        for (name, plugin) in plugins.iter() {
-            let mut p = (**plugin).clone();
-            p.update_by_read_result(read_data);
-            modified.push((name.clone(), p));
+        // 读锁阶段：clone 并更新数据（不阻塞其他读）
+        let modified: Vec<(String, Arc<Plugin>)> = {
+            let plugins = self.plugins.read();
+            plugins.iter().map(|(name, plugin)| {
+                let mut p = (**plugin).clone();
+                p.update_by_read_result(read_data);
+                (name.clone(), Arc::new(p))
+            }).collect()
+        };
+
+        // 写锁阶段：仅做快速插入（极短的独占时间）
+        {
+            let mut plugins = self.plugins.write();
+            for (name, plugin) in modified {
+                plugins.insert(name, plugin);
+            }
         }
-        for (name, plugin) in modified {
-            plugins.insert(name, Arc::new(plugin));
-        }
-        drop(plugins);
 
         // 同步 HMI 数据到 Modbus Server
         let plugins_read = self.plugins.read();

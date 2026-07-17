@@ -5,8 +5,8 @@ http:
 modbus_client:
   tcp:
     enable: True
-    host: 127.0.0.1
-    port: 5060
+    host: 192.168.1.150
+    port: 5000
     timeout: 4
   serial:
     enable: false

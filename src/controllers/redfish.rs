@@ -46,7 +46,7 @@ async fn get_thermal(h: HeaderMap) -> AuthResult<Json<Value>> {
     if let Some(ref mgr) = *state::PLUGIN_MANAGER.read() {
         let mut r = json!({"@odata.id": "/redfish/v1/Chassis/1/Thermal", "Id": "Thermal"});
         if let Some(obj) = r.as_object_mut() {
-            for (name, devices) in mgr.get_all_plugin_data() { obj.insert(name, json!(devices)); }
+            obj.insert("Sensors".to_string(), Value::Array(mgr.get_all_plugin_data()));
         }
         return Ok(Json(r));
     }

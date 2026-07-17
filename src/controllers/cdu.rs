@@ -18,18 +18,24 @@ pub fn routes() -> Router {
 
 async fn get_all_sensors() -> Json<Value> {
     if let Some(ref mgr) = *state::PLUGIN_MANAGER.read() {
-        let data = mgr.get_all_plugin_data();
+        let mut data = mgr.get_all_plugin_data();
         let computed = mgr.get_computed_values();
-        let mut result = json!(data);
-        if let Some(obj) = result.as_object_mut() { obj.insert("computed".to_string(), json!(computed)); }
-        return api_ok(result);
+        let mut obj = serde_json::Map::new();
+        // for (k, v) in data {
+        //     obj.insert(k, Value::Array(v));
+        // }
+        // obj.insert("computed".to_string(), Value::Array(computed));
+        data.extend(computed);
+        return api_ok(Value::Array(data));
     }
     api_ok(json!({}))
 }
 
 async fn get_all_components() -> Json<Value> {
-    if let Some(ref mgr) = *state::PLUGIN_MANAGER.read() { return api_ok(json!(mgr.get_all_plugin_data())); }
-    api_ok(json!({}))
+    if let Some(ref mgr) = *state::PLUGIN_MANAGER.read() {
+        return api_ok(Value::Array(mgr.get_all_plugin_data()));
+    }
+    api_ok(json!([]))
 }
 
 #[derive(Debug, Deserialize)]

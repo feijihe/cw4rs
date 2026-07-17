@@ -1,6 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 use tracing::{info, warn};
+use axum::middleware;
 use tower_http::services::ServeDir;
 
 use crate::config::file_store::{FileStore, load_global_config};
@@ -34,7 +35,9 @@ pub async fn create_app() -> Result<axum::Router, crate::error::AppError> {
         .as_bool()
         .unwrap_or(true);
     if modbus_enabled {
-        let server = ModbusServer::new(&global_config, 6000, None);
+        let modbus_host = global_config["modbus_server"]["tcp"]["host"].as_str().unwrap_or("");
+        let modbus_port = global_config["modbus_server"]["tcp"]["port"].as_u64().unwrap_or(5000);
+        let server = ModbusServer::new(modbus_host.to_string(), modbus_port as u16, 6000, None);
 
         server.set_write_interceptor(|addr, values| {
             modbus_config_store::write_interceptor(addr, values)
@@ -147,10 +150,23 @@ pub async fn create_app() -> Result<axum::Router, crate::error::AppError> {
 
     let app = axum::Router::new()
         .merge(api_routes)
-        .fallback_service(ServeDir::new("static_resources"));
+        .fallback_service(ServeDir::new("static_resources"))
+        .layer(middleware::from_fn(log_request));
 
     info!("CDU工作台系统初始化完成");
     Ok(app)
+}
+
+async fn log_request(
+    req: axum::http::Request<axum::body::Body>,
+    next: middleware::Next,
+) -> axum::response::Response {
+    let method = req.method().clone();
+    let uri = req.uri().clone();
+    let start = std::time::Instant::now();
+    let response = next.run(req).await;
+    info!("{} {} -> {} ({:.1}ms)", method, uri, response.status(), start.elapsed().as_secs_f64() * 1000.0);
+    response
 }
 
 /// 注册配置写入 Modbus 寄存器的事件监听器（在 write_register_all 之前注册）
